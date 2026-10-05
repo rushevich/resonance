@@ -1,0 +1,6 @@
+build
+.cache
+.direnv
+.envrc
+flake.lock
+.dir-locals.el

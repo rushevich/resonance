@@ -1,0 +1,33 @@
+#+TITLE: Brainstorming & research for reflections utility library
+#+STARTUP: overview
+
+* Overarching Goal
+To create a toolbox for C++26 reflections that takes full advantage of its features.
+
+* Brainstorming section
+** Basic considerations
+Ideas:
+- Performance, benchmarking
+- Intuitive use and clean code / no bloat
+** Design pattern templates
+Ideas:
+- The next generation of generic code: declare some functionality and have it automatically created under some pattern
+** Enums
+Ideas:
+- Enum to string
+- Enum visitors
+- Iterate over enums
+- Flag groups / extendable abstraction over bitmasks
+** Serialization / data
+Ideas:
+- Fast and simple serialization & deserialization to data formats, like JSON, and potentially others depending on the object’s format
+- Consistent formatter generation for objects of varying types
+- Binary format specification decl
+** CLI
+Ideas:
+- Simple command-line argument declaration and parsing
+** Uncategorized:
+Ideas:
+- Data transformations: struct of arrays (see barry revzin talk)
+- Aggregates utilities
+-
