@@ -1,6 +1,15 @@
 #ifndef RESONANCE_ENUM_HPP
 #define RESONANCE_ENUM_HPP
 
+/*
+  enum.hpp
+  Provides a wealth of functionalities for ergonomic work with enumerations (scoped and c-style)
+  the enum_traits contains compile-time enum-type information that is characteristic to the enum,
+  such as expanse, count, static arrays for accessing string representations, and more. Also
+  contains runtime functions for computing common operations, such as enum to string, index of enum,
+  enum from string, and even a visitor-like function (see std::visit) for enums.
+ */
+
 #include "concepts.hpp"
 
 #include <algorithm>
@@ -12,6 +21,17 @@
 #include <utility>
 
 namespace rsv {
+
+/*
+  class enum_traits
+  Object that, when instantiated for an enum that fulfills the cEnum concept (just has to be an
+  enum), provides compile-time information for that given enum.
+  Information is stored as static objects suffixed with ’_v’, and can be simply accessed as such:
+  enum_traits<MyEnumType>::some_trait_v;
+
+  Additionally, the underlying type can be accessed simply through the enum_traits::underlying_type
+  alias
+ */
 template <cEnum E> class enum_traits {
 private:
     static consteval auto meta_enum_array() { return define_static_array(enumerators_of(^^E)); }
@@ -70,6 +90,12 @@ public:
     static constexpr auto max_v = max();
 };
 
+template <auto V> struct enum_tag {
+    static constexpr auto value = V;
+
+    constexpr operator decltype(V)() const { return value; }
+};
+
 namespace detail {
 template <typename F> struct invalid_handler : F {
     F f;
@@ -82,12 +108,6 @@ template <typename... Funcs> struct visitor_set : Funcs... {
 };
 
 template <typename... Funcs> visitor_set(Funcs...) -> visitor_set<Funcs...>;
-
-template <auto V> struct enum_tag {
-    static constexpr auto value = V;
-
-    constexpr operator decltype(V)() const { return value; }
-};
 
 template <typename T> struct is_invalid_handler : std::false_type {};
 
@@ -178,7 +198,7 @@ template <cEnum E, typename... Funcs> constexpr auto enum_visit(E v, Funcs&&... 
     auto visitor_set = validate_overloads<E, Funcs...>(std::forward<Funcs>(set)...);
     template for (constexpr auto e : enum_traits<E>::enum_values_v) {
         if (e == v) {
-            return visitor_set(detail::enum_tag<e> {});
+            return visitor_set(enum_tag<e> {});
         }
     }
     return visitor_set.invoke_handler()(v);
