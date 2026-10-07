@@ -5,7 +5,7 @@
 #include <cassert>
 #include <print>
 
-using namespace rsv::resonance;
+using namespace rsv;
 
 namespace {
 enum class TestEnum : int {
@@ -89,4 +89,14 @@ TEST(EnumTests, EnumVisit) {
         [](enum_tag<TestEnum::three>) { return 3; },
         on_invalid([]([[maybe_unused]] auto e) { return 42; }));
     ASSERT_EQ(v, enum_traits<TestEnum>::integral_values_v[index_of<TestEnum>(t)]);
+
+    auto y = static_cast<TestEnum>(45);
+    int u = enum_visit(
+        y,
+        [](enum_tag<TestEnum::zero>) { return 0; },
+        [](enum_tag<TestEnum::one>) { return 1; },
+        [](enum_tag<TestEnum::two>) { return 2; },
+        [](enum_tag<TestEnum::three>) { return 3; },
+        on_invalid([]([[maybe_unused]] auto e) { return -420; }));
+    ASSERT_EQ(u, -420);
 }

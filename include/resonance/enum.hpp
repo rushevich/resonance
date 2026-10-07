@@ -11,20 +11,7 @@
 #include <string_view>
 #include <utility>
 
-namespace rsv::resonance {
-
-template <typename F> struct invalid_handler : F {
-    F f;
-
-    constexpr auto invoke_handler() const { return f; }
-};
-
-template <typename... Funcs> struct visitor_set : Funcs... {
-    using Funcs::operator()...;
-};
-
-template <typename... Funcs> visitor_set(Funcs...) -> visitor_set<Funcs...>;
-
+namespace rsv {
 template <cEnum E> class enum_traits {
 private:
     static consteval auto meta_enum_array() { return define_static_array(enumerators_of(^^E)); }
@@ -83,11 +70,42 @@ public:
     static constexpr auto max_v = max();
 };
 
+namespace detail {
+template <typename F> struct invalid_handler : F {
+    F f;
+
+    constexpr auto invoke_handler() const { return f; }
+};
+
+template <typename... Funcs> struct visitor_set : Funcs... {
+    using Funcs::operator()...;
+};
+
+template <typename... Funcs> visitor_set(Funcs...) -> visitor_set<Funcs...>;
+
 template <auto V> struct enum_tag {
     static constexpr auto value = V;
 
     constexpr operator decltype(V)() const { return value; }
 };
+
+template <typename T> struct is_invalid_handler : std::false_type {};
+
+template <typename... T> struct is_invalid_handler<invalid_handler<T...>> : std::true_type {};
+
+template <typename T> inline constexpr bool is_invalid_handler_v = is_invalid_handler<T>::value;
+
+template <cEnum E, typename... Funcs> constexpr auto validate_overloads(Funcs&&... fs) {
+    static_assert((0 + ... + is_invalid_handler_v<std::remove_cvref_t<Funcs>>) == 1,
+                  "enum_visit requires an invalid_handler candidate.");
+    template for (constexpr auto e : enum_traits<E>::enum_values_v) {
+        static_assert(std::is_invocable_v<visitor_set<Funcs...>, enum_tag<e>>,
+                      "Overload missing from the set");
+    }
+    return visitor_set { std::forward<Funcs>(fs)... };
+}
+
+} // namespace detail
 
 // Iterates over the enumerators_of corresponding to ’E’ and applies func to each of them
 // Can access the value through the first template parameter
@@ -152,34 +170,18 @@ constexpr bool contains(I v) {
     return false;
 }
 
-template <typename T> struct is_invalid_handler : std::false_type {};
-
-template <typename... T> struct is_invalid_handler<invalid_handler<T...>> : std::true_type {};
-
-template <typename T> inline constexpr bool is_invalid_handler_v = is_invalid_handler<T>::value;
-
-template <cEnum E, typename... Funcs> constexpr auto validate_overloads(Funcs&&... fs) {
-    static_assert((0 + ... + is_invalid_handler_v<std::remove_cvref_t<Funcs>>) == 1,
-                  "enum_visit requires an invalid_handler candidate.");
-    template for (constexpr auto e : enum_traits<E>::enum_values_v) {
-        static_assert(std::is_invocable_v<visitor_set<Funcs...>, enum_tag<e>>,
-                      "Overload missing from the set");
-    }
-    return visitor_set { std::forward<Funcs>(fs)... };
-}
-
 template <typename F> constexpr auto on_invalid(F&& f) {
-    return invalid_handler<F> { f };
+    return detail::invalid_handler<F> { f };
 }
 
 template <cEnum E, typename... Funcs> constexpr auto enum_visit(E v, Funcs&&... set) {
     auto visitor_set = validate_overloads<E, Funcs...>(std::forward<Funcs>(set)...);
     template for (constexpr auto e : enum_traits<E>::enum_values_v) {
         if (e == v) {
-            return visitor_set(enum_tag<e> {});
+            return visitor_set(detail::enum_tag<e> {});
         }
     }
     return visitor_set.invoke_handler()(v);
 }
-} // namespace rsv::resonance
+} // namespace rsv
 #endif

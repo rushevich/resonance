@@ -2,10 +2,10 @@
 #define RESONANCE_CONCEPTS_HPP
 #include <meta>
 
-namespace rsv::resonance {
+namespace rsv {
 
 template <typename E>
 concept cEnum = std::is_enum_v<E>;
-} // namespace rsv::resonance
+} // namespace rsv
 
 #endif

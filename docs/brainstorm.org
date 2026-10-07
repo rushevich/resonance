@@ -24,7 +24,7 @@ Ideas:
 - [X] from_index enum
 - [X] contains (underlying)
 - [X] min / max of enum
-- [ ] Enum visitors
+- [X] Enum visitors
 - [ ] Iterate over enums
 - [ ] Flag groups / extendable abstraction over bitmasks
 ** Serialization / data
