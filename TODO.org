@@ -3,3 +3,7 @@
 :PROPERTIES:
 :CREATED: [2026-10-04 Sun 16:09]
 :END:
+** TODO Improve deduction for enum::index of
+:PROPERTIES:
+:CREATED: [2026-10-07 Wed 11:34]
+:END:
