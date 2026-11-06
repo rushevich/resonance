@@ -1,0 +1,15 @@
+#+TITLE: Theoretical API usage, design, and sketches
+#+STARTUP: overview
+#+OPTIONS: ^:nil
+
+** Serialization / data features
+#+BEGIN_SRC cpp
+  struct Point {
+      double x;
+      double y;
+  };
+
+  Point p { .x = 1.0, .y = -1.5 };
+  auto pointString = rsv::make_json_sv(p); // { "x" = 1.0, "y" = -1.5 } 
+#+END_SRC
+

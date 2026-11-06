@@ -10,9 +10,23 @@ To create a toolbox for C++26 reflections that takes full advantage of its featu
 Ideas:
 - Performance, benchmarking
 - Intuitive use and clean code / no bloat
+- Compile-time cost benchmarks :: track build time and memory per feature, reflection can get expensive fast
+- Annotation-driven customization :: consistent [[=...]] vocabulary (rename, skip, default, validate) shared across every module
+- Modules support :: =import resonance;= alongside headers
+- Compiler support matrix + CI across reflection-capable compilers
+- Docs site with a cookbook of real use cases
+
 ** Design pattern templates
 Ideas:
 - The next generation of generic code: declare some functionality and have it automatically created under some pattern
+- Type-erased interfaces :: declare an interface struct, generate a dyn-trait style wrapper (no virtual, no inheritance)
+- Strong typedefs :: generate opaque types with opted-in operators
+- Visitor generation over class hierarchies or variants
+- Decorator / proxy generation :: wrap every member function with logging, timing, locking
+- Mock generation for testing :: auto-generate mocks from an interface
+- Observable properties :: change notification on field writes
+- Builder pattern generation via define_aggregate
+
 ** Enums
 Ideas:
 - [X] count enum
@@ -27,16 +41,62 @@ Ideas:
 - [X] Enum visitors
 - [ ] Iterate over enums
 - [ ] Flag groups / extendable abstraction over bitmasks
+- [ ] Auto-generated bitwise operators for flag enums (opt-in via annotation)
+- [ ] Annotations for display names, aliases, descriptions
+- [ ] Case-insensitive / fuzzy from_string
+- [ ] Compile-time perfect hash for from_string, benchmark vs linear search
+- [ ] enum_map / enum_array :: dense containers indexed by enum
+- [ ] Dense-switch / jump table generation for sparse enums
+
+** Aggregates / structs
+Ideas:
+- Field count, names, types, offsets
+- for_each_field / field access by name at compile time and runtime
+- to_tuple / tie
+- Generated equality, ordering, hashing
+- Generated std::formatter for any aggregate (pretty and compact modes)
+- Diff and patch :: compute field-level differences between two objects, apply patches
+- Layout analysis :: report padding, suggest a field ordering that minimizes size
+- Validation via annotations :: range, non-empty, regex, custom predicates
+
 ** Serialization / data
 Ideas:
-- Fast and simple serialization & deserialization to data formats, like JSON, and potentially others depending on the object’s format
+- Fast and simple serialization & deserialization to data formats, like JSON, and potentially others depending on the object's format
 - Consistent formatter generation for objects of varying types
 - Binary format specification decl
+- Formats :: JSON first, then TOML, YAML, MessagePack, CBOR
+- Bit-packed wire structs :: declare a protocol header, get endian-correct encode/decode with bitfields
+- Zero-copy views over binary buffers
+- Schema evolution :: versioned fields, defaults for missing data
+- Schema export :: JSON Schema, .proto, FlatBuffers definitions from C++ types
+- Config loading :: layered file + env var + CLI overrides into one struct
+
 ** CLI
 Ideas:
 - Simple command-line argument declaration and parsing
+- Struct-as-arguments :: fields become flags, annotations give help text and short names
+- Subcommands via nested structs or variants
+- Generated --help and man pages
+- Shell completion script generation (bash, zsh, fish)
+
+** Interop / codegen
+Ideas:
+- Python bindings :: auto-generate nanobind/pybind11 bindings from types
+- C API generation for a C++ library
+- SQL / ORM :: table schemas and row mapping from structs
+- RPC stub generation from an interface struct
+- ImGui inspector :: auto-generated editor UI for any struct
+
+** Functions / namespaces
+Ideas:
+- Function parameter names and types
+- Call a function from a string-keyed argument map (command dispatch, scripting)
+- Auto-register functions in a namespace (test framework, plugin registry, command table)
+
 ** Uncategorized:
 Ideas:
 - Data transformations: struct of arrays (see barry revzin talk)
 - Aggregates utilities
--
+- AoS <-> SoA conversion utilities and SoA containers with an AoS-like interface
+- ECS component registration
+- Type name utilities and type lists
