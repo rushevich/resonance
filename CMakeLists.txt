@@ -29,3 +29,7 @@ target_compile_definitions(resonance_tests PRIVATE
   ITCH_ASSET_DIR="${CMAKE_CURRENT_SOURCE_DIR}/assets")
 gtest_discover_tests(resonance_tests DISCOVERY_MODE PRE_TEST)
 
+add_executable(app
+  app/main.cpp
+)
+target_link_libraries(app PRIVATE resonance common_flags)

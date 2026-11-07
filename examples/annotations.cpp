@@ -8,7 +8,7 @@
 #include <type_traits>
 
 namespace derive {
-struct debug {}; // Struct for annotation
+struct debug {}; // Struct for annotationann::
 
 } // namespace derive
 
