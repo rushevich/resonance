@@ -7,3 +7,12 @@
 :PROPERTIES:
 :CREATED: [2026-11-06 Fri 11:23]
 :END:
+** TODO Write proper comments for current parts
+:PROPERTIES:
+:CREATED: [2026-11-07 Sat 00:15]
+:END:
+** TODO Rework enum::invalid_handler api
+:PROPERTIES:
+:CREATED: [2026-11-07 Sat 02:26]
+:END:
+[[file:~/projects/resonance/include/resonance/enum.hpp::/* TODO Maybe rework the api here */]]
