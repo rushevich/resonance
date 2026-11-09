@@ -13,6 +13,7 @@
 #include "concepts.hpp"
 
 #include <algorithm>
+#include <cassert>
 #include <cstddef>
 #include <format>
 #include <meta>
@@ -260,7 +261,7 @@ template <cEnum E, typename Visitor> constexpr auto enum_visit(Visitor&& visitor
     detail::validate_overloads<E, Visitor>();
     template for (constexpr auto e : enum_traits<E>::enum_values_v) {
         if (e == v) {
-            return visitor(enum_tag<e> {});
+            return visitor.operator()(enum_tag<e> {});
         }
     }
     std::unreachable();
