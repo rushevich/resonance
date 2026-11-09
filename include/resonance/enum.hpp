@@ -142,7 +142,10 @@ template <auto V> struct enum_tag {
 /* Implementation details */
 namespace detail {
 
-/* TODO Maybe rework the api here */
+/*
+ * TODO Maybe rework the api here. `invoke_handler` returning the function
+ * rather than returning it doesn't make complete sense.
+ */
 template <typename F> struct invalid_handler : F {
     F f;
 
@@ -162,9 +165,22 @@ template <typename T> struct is_invalid_handler : std::false_type {};
 
 template <typename... T> struct is_invalid_handler<invalid_handler<T...>> : std::true_type {};
 
+/* C++17 style type-alias for type-trait */
 template <typename T> inline constexpr bool is_invalid_handler_v = is_invalid_handler<T>::value;
 
+/*
+ * Function for validating the overload set that is passed to `enum_visit`.
+ * Returns the overload set (`visitor_set`) if the overload set is valid.
+ * The overload set is valid if:
+ * - there is exactly 1 `invalid_handler` in the overload set.
+ * - there is an overload for every enumerator in `E`.
+ * Note: Dispatch and validation are done through `enum_tag`
+ */
 template <cEnum E, typename... Funcs> constexpr auto validate_overloads(Funcs&&... fs) {
+    /*
+     * We check if there is one `invalid_handler` by folding a sum over the results of
+     * `is_invalid_handler_v` and ensuring that the sum is equal to 1
+     */
     static_assert((0 + ... + is_invalid_handler_v<std::remove_cvref_t<Funcs>>) == 1,
                   "enum_visit requires an invalid_handler candidate.");
     template for (constexpr auto e : enum_traits<E>::enum_values_v) {
@@ -177,8 +193,8 @@ template <cEnum E, typename... Funcs> constexpr auto validate_overloads(Funcs&&.
 } // namespace detail
 
 /*
- * Iterates over the enumerators_of corresponding to ’E’ and applies func to each of them
- * Can access the value through the first template parameter
+ * Iterates over the enumerators_of corresponding to `E` and applies func to each of them
+ * The enumerator / value is passed as a singular, non-type template parameter.
  */
 template <cEnum E, typename F> inline consteval auto for_each(F&& func) {
     template for (constexpr auto I : std::views::indices(enum_traits<E>::count_v)) {
@@ -187,9 +203,9 @@ template <cEnum E, typename F> inline consteval auto for_each(F&& func) {
 }
 
 /*
- * Iterates over the enumerators_of corresponding to ’E’ and applies func to each of them
- * Can access the value through the first template parameter, and the index through the second
- * template parameter
+ * Iterates over the enumerators_of corresponding to `E` and applies func to each of them.
+ * The enumerator / value is passed as the first, non-type template parameter,
+ * and the index is passed as the second, non-type template parameter.
  */
 template <cEnum E, typename F> inline consteval auto indexed_for_each(F&& func) {
     template for (constexpr auto I : std::views::indices(enum_traits<E>::count_v)) {
@@ -197,6 +213,12 @@ template <cEnum E, typename F> inline consteval auto indexed_for_each(F&& func) 
     }
 }
 
+/*
+ * Returns the index of the passed in enumerator within its enumeration.
+ * If a `string` is passed in, the function attempts to find a matching enumerator
+ * identifier for that `string`, and if one cannot be found, the function
+ * returns one-past the last index within the enum (`enum_traits<E>::count_v`)
+ */
 template <cEnum E, typename Arg = E> constexpr size_t index_of(Arg v) {
     constexpr auto table = [] consteval {
         static_assert(std::same_as<E, Arg> or std::same_as<std::string_view, Arg>);
@@ -211,29 +233,47 @@ template <cEnum E, typename Arg = E> constexpr size_t index_of(Arg v) {
             return i;
         }
     }
-    std::unreachable();
+    return enum_traits<E>::count_v;
 }
 
-// Returns the string representation of a passed in enum value
+/*
+ * Returns a `std::string_view` representing the enumerator `v`'s identifier within
+ * the enum `E`. The returned `std::string_view` never dangles since its backed
+ * by a static value in `enum_traits<E>`.
+ * If the enumerator is invalid, an exception is thrown.
+ */
 template <cEnum E> constexpr std::string_view to_string(E v) {
-    return enum_traits<E>::names_v[index_of<E>(v)];
+    return enum_traits<E>::names_v.at(index_of<E>(v));
 }
 
+/*
+ * Returns the enumerator corresponding to the input `string` in enum `E`.
+ * If a match cannot be found (i.e. `str` does not correspond to any enumerator),
+ * an exception is thrown (internally, uses `.at()`)
+ */
 template <cEnum E> constexpr E from_string(std::string_view str) {
-    return enum_traits<E>::enum_values_v[index_of<E>(str)];
+    return enum_traits<E>::enum_values_v.at(index_of<E>(str));
 }
 
-template <cEnum E, typename I> constexpr E from_index(I i) {
-    return enum_traits<E>::enum_values_v[i];
+/* * Returns the enumerator in `E` corresponding to index `i`.
+ * If the index is invalid, an exception is thrown.
+ */
+template <cEnum E> constexpr E from_index(size_t i) {
+    return enum_traits<E>::enum_values_v.at(i);
 }
 
+/*
+ * Returns true if one of the enumerators in `E` has an underlying integral
+ * value `I`
+ */
 template <cEnum E, typename I>
     requires std::integral<I>
 constexpr bool contains(I v) {
-    static_assert(std::in_range<std::underlying_type_t<E>(v)>,
+    static_assert(std::in_range<enum_traits<E>::underlying_type>(v),
                   std::format("argument v is out of range of the enum's underlying type: {}",
                               identifier_of(underlying_type(^^E))));
     constexpr auto table = enum_traits<E>::integral_values_v;
+    /* TODO Use `std` ranges algorithm to do this */
     for (auto i : table) {
         if (i == v) {
             return true;
@@ -242,10 +282,16 @@ constexpr bool contains(I v) {
     return false;
 }
 
+/*
+ * User-facing helper function that creates an `invalid_handler` from the
+ * callable `f` parameter.
+ */
 template <typename F> constexpr auto on_invalid(F&& f) {
     return detail::invalid_handler<F> { f };
 }
 
+/* Uses the visitor set to apply the matching function withing `set` to enum `v` */
+/* TODO Make this actually take a visitor rather than a parameter pack */
 template <cEnum E, typename... Funcs> constexpr auto enum_visit(E v, Funcs&&... set) {
     auto visitor_set = validate_overloads<E, Funcs...>(std::forward<Funcs>(set)...);
     template for (constexpr auto e : enum_traits<E>::enum_values_v) {

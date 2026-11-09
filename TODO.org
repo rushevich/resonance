@@ -7,9 +7,13 @@
 :PROPERTIES:
 :CREATED: [2026-11-06 Fri 11:23]
 :END:
-** TODO Write proper comments for current parts
+** DONE Write proper comments for current parts
+CLOSED: [2026-11-08 Sun 20:46]
 :PROPERTIES:
 :CREATED: [2026-11-07 Sat 00:15]
+:END:
+:LOGBOOK:
+- State "DONE"       from "NEXT"       [2026-11-08 Sun 20:46]
 :END:
 ** TODO Rework enum::invalid_handler api
 :PROPERTIES:
