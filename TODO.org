@@ -1,5 +1,5 @@
 * Tasks
-** TODO Improve deduction for enum::index of
+** TODOImprove deduction for enum::index of
 :PROPERTIES:
 :CREATED: [2026-10-07 Wed 11:34]
 :END:
@@ -15,8 +15,35 @@ CLOSED: [2026-11-08 Sun 20:46]
 :LOGBOOK:
 - State "DONE"       from "NEXT"       [2026-11-08 Sun 20:46]
 :END:
-** TODO Rework enum::invalid_handler api
+** DONE Rework enum::invalid_handler api
+CLOSED: [2026-11-09 Mon 11:34]
 :PROPERTIES:
 :CREATED: [2026-11-07 Sat 02:26]
 :END:
+:LOGBOOK:
+- State "DONE"       from "TODO"       [2026-11-09 Mon 11:34]
+:END:
 [[file:~/projects/resonance/include/resonance/enum.hpp::/* TODO Maybe rework the api here */]]
+** DONE Rework invoke_handler api
+CLOSED: [2026-11-09 Mon 11:34]
+:PROPERTIES:
+:CREATED: [2026-11-08 Sun 20:58]
+:END:
+:LOGBOOK:
+- State "DONE"       from "TODO"       [2026-11-09 Mon 11:34]
+:END:
+[[file:~/projects/resonance/include/resonance/enum.hpp::TODO Maybe rework the api here. `invoke_handler` returning the function]]
+** TODO Use a std algorithm here
+:PROPERTIES:
+:CREATED: [2026-11-08 Sun 20:59]
+:END:
+[[file:~/projects/resonance/include/resonance/enum.hpp::/* TODO Use `std` ranges algorithm to do this */]]
+** DONE Use an actual visitor here
+CLOSED: [2026-11-09 Mon 11:33]
+:PROPERTIES:
+:CREATED: [2026-11-08 Sun 20:59]
+:END:
+:LOGBOOK:
+- State "DONE"       from "TODO"       [2026-11-09 Mon 11:33]
+:END:
+[[file:~/projects/resonance/include/resonance/enum.hpp::/* TODO Make this actually take a visitor rather than a parameter pack */]]

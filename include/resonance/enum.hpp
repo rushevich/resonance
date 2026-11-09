@@ -143,14 +143,19 @@ template <auto V> struct enum_tag {
 namespace detail {
 
 /*
- * TODO Maybe rework the api here. `invoke_handler` returning the function
- * rather than returning it doesn't make complete sense.
+ * Function for validating the overload set that is passed to `enum_visit`.
+ * Returns the overload set (`visitor_set`) if the overload set is valid.
+ * The overload set is valid if:
+ * - there is an overload for every enumerator in `E`.
+ * Note: Dispatch and validation are done through `enum_tag`
  */
-template <typename F> struct invalid_handler : F {
-    F f;
+template <cEnum E, typename Visitor> constexpr auto validate_overloads() {
+    template for (constexpr auto e : enum_traits<E>::enum_values_v) {
+        static_assert(std::is_invocable_v<Visitor, enum_tag<e>>, "Overload missing from the set");
+    }
+}
 
-    constexpr auto invoke_handler() const { return f; }
-};
+} // namespace detail
 
 /* See `overloaded` pattern: https://devdocs.io/cpp/utility/variant/visit2 */
 template <typename... Funcs> struct visitor_set : Funcs... {
@@ -159,38 +164,6 @@ template <typename... Funcs> struct visitor_set : Funcs... {
 
 /* Deduction guide */
 template <typename... Funcs> visitor_set(Funcs...) -> visitor_set<Funcs...>;
-
-/* the `is_invalid_handler` type trait... does what it says */
-template <typename T> struct is_invalid_handler : std::false_type {};
-
-template <typename... T> struct is_invalid_handler<invalid_handler<T...>> : std::true_type {};
-
-/* C++17 style type-alias for type-trait */
-template <typename T> inline constexpr bool is_invalid_handler_v = is_invalid_handler<T>::value;
-
-/*
- * Function for validating the overload set that is passed to `enum_visit`.
- * Returns the overload set (`visitor_set`) if the overload set is valid.
- * The overload set is valid if:
- * - there is exactly 1 `invalid_handler` in the overload set.
- * - there is an overload for every enumerator in `E`.
- * Note: Dispatch and validation are done through `enum_tag`
- */
-template <cEnum E, typename... Funcs> constexpr auto validate_overloads(Funcs&&... fs) {
-    /*
-     * We check if there is one `invalid_handler` by folding a sum over the results of
-     * `is_invalid_handler_v` and ensuring that the sum is equal to 1
-     */
-    static_assert((0 + ... + is_invalid_handler_v<std::remove_cvref_t<Funcs>>) == 1,
-                  "enum_visit requires an invalid_handler candidate.");
-    template for (constexpr auto e : enum_traits<E>::enum_values_v) {
-        static_assert(std::is_invocable_v<visitor_set<Funcs...>, enum_tag<e>>,
-                      "Overload missing from the set");
-    }
-    return visitor_set { std::forward<Funcs>(fs)... };
-}
-
-} // namespace detail
 
 /*
  * Iterates over the enumerators_of corresponding to `E` and applies func to each of them
@@ -282,24 +255,15 @@ constexpr bool contains(I v) {
     return false;
 }
 
-/*
- * User-facing helper function that creates an `invalid_handler` from the
- * callable `f` parameter.
- */
-template <typename F> constexpr auto on_invalid(F&& f) {
-    return detail::invalid_handler<F> { f };
-}
-
-/* Uses the visitor set to apply the matching function withing `set` to enum `v` */
-/* TODO Make this actually take a visitor rather than a parameter pack */
-template <cEnum E, typename... Funcs> constexpr auto enum_visit(E v, Funcs&&... set) {
-    auto visitor_set = validate_overloads<E, Funcs...>(std::forward<Funcs>(set)...);
+/* Uses the visitor set to apply the g function withing `set` to enum `v` */
+template <cEnum E, typename Visitor> constexpr auto enum_visit(Visitor&& visitor, E v) {
+    detail::validate_overloads<E, Visitor>();
     template for (constexpr auto e : enum_traits<E>::enum_values_v) {
         if (e == v) {
-            return visitor_set(enum_tag<e> {});
+            return visitor(enum_tag<e> {});
         }
     }
-    return visitor_set.invoke_handler()(v);
+    std::unreachable();
 }
 } // namespace rsv
 #endif
