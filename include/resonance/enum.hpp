@@ -1,5 +1,4 @@
-#ifndef RESONANCE_ENUM_HPP
-#define RESONANCE_ENUM_HPP
+#pragma once
 
 /*
   enum.hpp
@@ -33,7 +32,7 @@ namespace rsv {
   Additionally, the underlying type can be accessed simply through the enum_traits::underlying_type
   alias
  */
-template <cEnum E> class enum_traits {
+template <c_enum E> class enum_traits {
 private:
     /*
      * private data members and functions are analagous to implementation details (::detail)
@@ -150,7 +149,7 @@ namespace detail {
  * - there is an overload for every enumerator in `E`.
  * Note: Dispatch and validation are done through `enum_tag`
  */
-template <cEnum E, typename Visitor> constexpr auto validate_overloads() {
+template <c_enum E, typename Visitor> constexpr auto validate_overloads() {
     template for (constexpr auto e : enum_traits<E>::enum_values_v) {
         static_assert(std::is_invocable_v<Visitor, enum_tag<e>>, "Overload missing from the set");
     }
@@ -170,7 +169,7 @@ template <typename... Funcs> visitor_set(Funcs...) -> visitor_set<Funcs...>;
  * Iterates over the enumerators_of corresponding to `E` and applies func to each of them
  * The enumerator / value is passed as a singular, non-type template parameter.
  */
-template <cEnum E, typename F> inline consteval auto for_each(F&& func) {
+template <c_enum E, typename F> inline consteval auto for_each(F&& func) {
     template for (constexpr auto I : std::views::indices(enum_traits<E>::count_v)) {
         func.template operator()<enum_traits<E>::enums_v[I]>();
     }
@@ -181,7 +180,7 @@ template <cEnum E, typename F> inline consteval auto for_each(F&& func) {
  * The enumerator / value is passed as the first, non-type template parameter,
  * and the index is passed as the second, non-type template parameter.
  */
-template <cEnum E, typename F> inline consteval auto indexed_for_each(F&& func) {
+template <c_enum E, typename F> inline consteval auto indexed_for_each(F&& func) {
     template for (constexpr auto I : std::views::indices(enum_traits<E>::count_v)) {
         func.template operator()<enum_traits<E>::enums_v[I], I>();
     }
@@ -193,7 +192,7 @@ template <cEnum E, typename F> inline consteval auto indexed_for_each(F&& func) 
  * identifier for that `string`, and if one cannot be found, the function
  * returns one-past the last index within the enum (`enum_traits<E>::count_v`)
  */
-template <cEnum E, typename Arg = E> constexpr size_t index_of(Arg v) {
+template <c_enum E, typename Arg = E> constexpr size_t index_of(Arg v) {
     constexpr auto table = [] consteval {
         static_assert(std::same_as<E, Arg> or std::same_as<std::string_view, Arg>);
         if constexpr (std::same_as<E, Arg>) {
@@ -216,7 +215,7 @@ template <cEnum E, typename Arg = E> constexpr size_t index_of(Arg v) {
  * by a static value in `enum_traits<E>`.
  * If the enumerator is invalid, an exception is thrown.
  */
-template <cEnum E> constexpr std::string_view to_string(E v) {
+template <c_enum E> constexpr std::string_view to_string(E v) {
     return enum_traits<E>::names_v.at(index_of<E>(v));
 }
 
@@ -225,14 +224,14 @@ template <cEnum E> constexpr std::string_view to_string(E v) {
  * If a match cannot be found (i.e. `str` does not correspond to any enumerator),
  * an exception is thrown (internally, uses `.at()`)
  */
-template <cEnum E> constexpr E from_string(std::string_view str) {
+template <c_enum E> constexpr E from_string(std::string_view str) {
     return enum_traits<E>::enum_values_v.at(index_of<E>(str));
 }
 
 /* * Returns the enumerator in `E` corresponding to index `i`.
  * If the index is invalid, an exception is thrown.
  */
-template <cEnum E> constexpr E from_index(size_t i) {
+template <c_enum E> constexpr E from_index(size_t i) {
     return enum_traits<E>::enum_values_v.at(i);
 }
 
@@ -240,7 +239,7 @@ template <cEnum E> constexpr E from_index(size_t i) {
  * Returns true if one of the enumerators in `E` has an underlying integral
  * value `I`
  */
-template <cEnum E, typename I>
+template <c_enum E, typename I>
     requires std::integral<I>
 constexpr bool contains(I v) {
     static_assert(std::in_range<enum_traits<E>::underlying_type>(v),
@@ -251,7 +250,7 @@ constexpr bool contains(I v) {
 }
 
 /* Uses the visitor set to apply the g function withing `set` to enum `v` */
-template <cEnum E, typename Visitor> constexpr auto enum_visit(Visitor&& visitor, E v) {
+template <c_enum E, typename Visitor> constexpr auto enum_visit(Visitor&& visitor, E v) {
     detail::validate_overloads<E, Visitor>();
     template for (constexpr auto e : enum_traits<E>::enum_values_v) {
         if (e == v) {
@@ -261,4 +260,3 @@ template <cEnum E, typename Visitor> constexpr auto enum_visit(Visitor&& visitor
     std::unreachable();
 }
 } // namespace rsv
-#endif

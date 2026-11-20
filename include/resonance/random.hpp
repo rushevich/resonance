@@ -1,5 +1,4 @@
-#ifndef RESONANCE_RANDOM_HPP
-#define RESONANCE_RANDOM_HPP
+#pragma once
 #include <random>
 
 namespace rsv {
@@ -10,5 +9,3 @@ inline static auto gen_int(int min, int max) {
     return std::uniform_int_distribution<> { min, max }(gen);
 };
 } // namespace rsv
-
-#endif

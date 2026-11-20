@@ -1,16 +1,34 @@
-#ifndef RESONANCE_UTIL_HPP
-#define RESONANCE_UTIL_HPP
+#pragma once
+#include <algorithm>
 #include <meta>
+#include <ranges>
 
 namespace rsv {
 consteval auto promote_static_range(auto const& range) {
     return std::define_static_array(range);
 }
 
+/* `info` should be a reflection of some class / structural type */
 consteval auto nsdm_of(std::meta::info info,
                        std::meta::access_context ctx = std::meta::access_context::unchecked()) {
     return promote_static_range(std::meta::nonstatic_data_members_of(info, ctx));
 }
-} // namespace rsv
 
-#endif
+template <typename T, typename A> consteval auto has_annotation() {
+    return std::ranges::any_of(std::meta::annotations_of(^^T), [](auto ann) {
+        return std::meta::remove_cvref(std::meta::type_of(ann)) == ^^A;
+    });
+}
+
+consteval auto is_string_type(std::meta::info T) {
+    static constexpr auto string_types
+        = std::array { ^^std::string, ^^std::string_view, ^^char const* };
+    template for (constexpr auto sType : string_types) {
+        if (std::meta::is_same_type(T, sType)) {
+            return true;
+        }
+    }
+    return false;
+}
+
+} // namespace rsv
