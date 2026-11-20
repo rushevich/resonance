@@ -1,4 +1,5 @@
 #include "resonance/format.hpp"
+#include "resonance/layout.hpp"
 
 #include <print>
 
@@ -18,5 +19,13 @@ int main() {
 
     std::println("pretty:\n{:#}\ncompact: {}", a, a);
     std::println("pretty:\n{:#}\ncompact: {}", b, b);
-    return 0;
+
+    struct Bad {
+        short x {};
+        int y {};
+        char c {};
+        int* z {};
+    };
+
+    ANALYZE(Bad);
 }
