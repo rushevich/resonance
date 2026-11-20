@@ -247,13 +247,7 @@ constexpr bool contains(I v) {
                   std::format("argument v is out of range of the enum's underlying type: {}",
                               identifier_of(underlying_type(^^E))));
     constexpr auto table = enum_traits<E>::integral_values_v;
-    /* TODO Use `std` ranges algorithm to do this */
-    for (auto i : table) {
-        if (i == v) {
-            return true;
-        }
-    }
-    return false;
+    return std::ranges::find(table, v) != end(table);
 }
 
 /* Uses the visitor set to apply the g function withing `set` to enum `v` */
