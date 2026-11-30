@@ -35,7 +35,7 @@ namespace rsv {
 template <c_enum E> class enum_traits {
 private:
     /*
-     * private data members and functions are analagous to implementation details (::detail)
+     * private data members and functions are analogous to implementation details (::detail)
      */
 
     /* Returns an array of the meta::info objects representing the enumerators of E */

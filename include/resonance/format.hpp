@@ -12,9 +12,18 @@
 #include <utility>
 
 namespace rsv {
+
+/*
+ * The primary annotation that allows UDTs to be formatted / printed.
+ * `indent_width` controls indentation for nested types when pretty-printing.
+ * See usage example documentation for how to use `rsv::debug`.
+ */
 struct debug {
     int indent_width { 2 };
-}; // Struct for annotation
+};
+
+/* -------------------------------- */
+/* Implementation details below */
 
 namespace detail {
 // T has annotation A
@@ -65,20 +74,6 @@ OutputIt write_basic(OutputIt out, T const& obj) {
     return out = std::fill_n(out, 1, " }");
 }
 
-/*
-  given:
-  struct A {
-    int x;
-    int y
-  };
-
-Pretty printing prints as such:
-
-A {
-  x: <value>,
-  y: <value>
-}
-*/
 template <typename OutputIt, class_type T>
 OutputIt write_pretty(OutputIt out, T const& obj, int depth = 0) {
     constexpr auto indent_width = debug_indent_width<T>();
@@ -115,10 +110,18 @@ OutputIt write_pretty(OutputIt out, T const& obj, int depth = 0) {
 
 } // namespace rsv
 
+/*
+ * Provides overload resolution and selection for types that have the `rsv::debug` annotation.
+ * Main mechanism for formatting.
+ */
 template <typename T>
     requires rsv::detail::debug_annotated<T>
 struct std::formatter<T> {
     constexpr auto parse(std::format_parse_context& ctx) {
+        /*
+         * Parse any formatting flags passed to `std::format`.
+         * We can simply use data members as dials and knobs corresponding to the flags.
+         */
         auto pos = ctx.begin();
         while (pos != ctx.end() && *pos != '}') {
             if (*pos == '#') {

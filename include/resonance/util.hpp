@@ -4,12 +4,17 @@
 #include <ranges>
 
 namespace rsv {
+
+/* Essentially a more logical analog to writing `std::define_static_array` */
 consteval auto promote_static_range(auto const& range) {
     return std::define_static_array(range);
 }
 
-/* `info` should be a reflection of some class / structural type */
-consteval auto nsdm_of(std::meta::info info,
+/*
+ * Fetches the non-static data members of `info`
+ * `info` should be a reflection of some class / structural type
+ */
+consteval auto nsdm_of(std::meta::info const info,
                        std::meta::access_context ctx = std::meta::access_context::unchecked()) {
     return promote_static_range(std::meta::nonstatic_data_members_of(info, ctx));
 }

@@ -3,6 +3,10 @@
 #include <meta>
 #include <ranges>
 
+/*
+ * struct template that, when instantiated with `false` emits a warning.
+ * Should only be instantiated with `false` if there is indeed a poorly laid out struct.
+ */
 template <bool Ok> struct layout_check {
     static constexpr bool value = true;
 };
