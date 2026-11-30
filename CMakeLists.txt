@@ -28,7 +28,7 @@ if(RESONANCE_BUILD_TESTS)
   find_package(GTest REQUIRED)
   enable_testing()
   include(GoogleTest)
-  add_executable(resonance_tests tests/enum.cpp)
+  add_executable(resonance_tests tests/enum.cpp tests/structs.cpp)
   target_link_libraries(resonance_tests PRIVATE resonance common_flags
                                                 GTest::gtest_main)
   target_compile_definitions(

@@ -6,9 +6,7 @@
 namespace rsv {
 
 /* Essentially a more logical analog to writing `std::define_static_array` */
-consteval auto promote_static_range(auto const& range) {
-    return std::define_static_array(range);
-}
+consteval auto promote_static_range(auto const& range) { return std::define_static_array(range); }
 
 /*
  * Fetches the non-static data members of `info`
