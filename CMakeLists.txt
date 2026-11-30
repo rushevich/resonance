@@ -8,6 +8,7 @@ set(CMAKE_CXX_EXTENSIONS OFF)
 option(RESONANCE_BUILD_RESEARCH "Build research examples" OFF)
 option(RESONANCE_BUILD_TESTS "Build tests (gtest)" ON)
 option(RESONANCE_BUILD_BENCHMARKS "Build benchmarks (gbenchmark)" ON)
+option(RESONANCE_BUILD_APP "Build app (for other types of testing)" OFF)
 
 add_library(common_flags INTERFACE)
 target_compile_options(common_flags INTERFACE -Werror -Wall -Wextra
@@ -35,8 +36,10 @@ if(RESONANCE_BUILD_TESTS)
   gtest_discover_tests(resonance_tests DISCOVERY_MODE PRE_TEST)
 endif()
 
-add_executable(app app/main.cpp)
-target_link_libraries(app PRIVATE resonance common_flags)
+if(RESONANCE_BUILD_APP)
+  add_executable(app app/main.cpp)
+  target_link_libraries(app PRIVATE resonance common_flags)
+endif()
 
 if(RESONANCE_BUILD_BENCHMARKS)
   find_package(benchmark REQUIRED)
