@@ -34,4 +34,11 @@ consteval auto is_string_type(std::meta::info T) {
     return false;
 }
 
+template <std::meta::info R> consteval auto is_range_type() {
+    if (!is_type(R)) {
+        return false;
+    }
+    return std::ranges::range<typename[:R:]>;
+}
+
 } // namespace rsv
