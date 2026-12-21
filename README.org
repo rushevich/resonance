@@ -19,43 +19,132 @@ Resonance currently features various utilities for the following:
   - Poor layout detection
   - Automatic generation of equal / not-equal operators
 
-See [[*API Demos][API Demos]] for how to use resonance.
+See [[#api-demos][API Demos]] for how to use resonance.
 
 * API Demos
+:PROPERTIES:
+:CUSTOM_ID: api-demos
+:END:
 
 ** Enums
 
-A core piece of enum utility in resonance is the ~EnumTraits~ template class, which stores metadata for the (enum) template argument.
+All enum utilities live in ~"resonance/enum.hpp"~ under the ~rsv~ namespace.
 
-Including any necessary headers:
-#+BEGIN_SRC cpp
-  #include "resonance/resonance.hpp" // Includes all features from resonance
-  #include <type_traits>
-  #include <cstdint>
-  #include <algorithms>
-#+END_SRC
+#+begin_src cpp
+#include "resonance/enum.hpp"
 
-We will use a simple enum representing possible colors:
-#+BEGIN_SRC cpp
-  enum class Color : std::uint32_t {
-      red,
-      green,
-      blue
-  };
-#+END_SRC
+#include <array>
+#include <cstdint>
+#include <print>
+#include <stdexcept>
+#include <string_view>
+#include <type_traits>
+#include <utility>
+#+end_src
 
-~EnumTraits~ exposes an alias for the underlying type of the enum.
-#+BEGIN_SRC cpp
-  using Traits = rsv::EnumTraits<Color>;
+*** Compile-Time Metadata with ~EnumTraits~
 
-  static_assert(std::is_same_v<Traits::UnderlyingType, std::uint32_t>);
-  #+END_SRC
+~rsv::EnumTraits<E>~ reflects an enum at compile time and exposes its metadata as ~static constexpr~ members (~count_v~, ~enum_values_v~, ~integral_values_v~, ~names_v~, ~min_v~, ~max_v~, ~meta_enums_v~) along with the ~UnderlyingType~ alias.
 
-We can access metadata that are stored as ~static constexpr~ data members:
-#+BEGIN_SRC cpp
-  // Iterating over the ‘std::meta::info’s.
-  std::ranges::for_each(Traits::meta_enums_v, [](std::meta::info m) { /* do something... */});
+A common use case is sizing a fixed lookup table directly from the enum so it stays in sync when enumerators are added:
 
-  // We can query the count of enumerators.
-  static_assert(Traits::count_v == 3);
-#+END_SRC
+#+begin_src cpp
+enum class Color : std::uint32_t {
+    red   = 0xFF0000,
+    green = 0x00FF00,
+    blue  = 0x0000FF,
+};
+
+using ColorTraits = rsv::EnumTraits<Color>;
+
+static_assert(std::is_same_v<ColorTraits::UnderlyingType, std::uint32_t>);
+static_assert(ColorTraits::count_v == 3);
+static_assert(ColorTraits::min_v == 0x0000FF);
+static_assert(ColorTraits::max_v == 0xFF0000);
+
+// Print a CLI help line listing every valid color name
+auto print_valid_colors() -> void {
+    std::print("Valid colors:");
+    for (std::string_view name : ColorTraits::names_v) {
+        std::print(" {}", name);
+    }
+    std::println("");
+}
+#+end_src
+
+*** String Conversion (~to_string~ / ~from_string~)
+
+~rsv::to_string~ returns a ~std::string_view~ backed by static storage, and ~rsv::from_string<E>~ parses an enumerator name back into ~E~ (throwing ~std::out_of_range~ if the name does not match any enumerator).
+
+#+begin_src cpp
+enum class LogLevel { debug, info, warn, error };
+
+auto parse_log_level(std::string_view flag, LogLevel fallback = LogLevel::info) -> LogLevel {
+    try {
+        return rsv::from_string<LogLevel>(flag);
+    } catch (std::out_of_range const&) {
+        std::println("Unknown log level '{}', defaulting to '{}'",
+                     flag, rsv::to_string(fallback));
+        return fallback;
+    }
+}
+#+end_src
+
+*** Dense Indexing for Sparse Enums (~index_of~ / ~from_index~)
+
+When an enum has sparse or non-zero-based underlying values, you cannot index directly into a ~std::array~ with ~std::to_underlying(e)~. ~rsv::index_of<E>~ maps any enumerator (or name) to its contiguous declaration index in ~[0, count_v)~, and ~rsv::from_index<E>~ converts back:
+
+#+begin_src cpp
+enum class HttpStatus : int {
+    ok           = 200,
+    not_found    = 404,
+    server_error = 500,
+};
+
+// Track request counts in a dense array despite sparse status codes
+std::array<std::size_t, rsv::EnumTraits<HttpStatus>::count_v> status_counts {};
+
+auto record_status(HttpStatus status) -> void {
+    ++status_counts[rsv::index_of<HttpStatus>(status)];
+}
+
+auto print_summary() -> void {
+    for (std::size_t i {}; i < status_counts.size(); ++i) {
+        HttpStatus const status = rsv::from_index<HttpStatus>(i);
+        std::println("{} ({}): {}",
+                     rsv::to_string(status),
+                     std::to_underlying(status),
+                     status_counts[i]);
+    }
+}
+#+end_src
+
+*** Iterating Over Enumerators (~for_each~)
+
+~rsv::for_each<E>~ unrolls a compile-time loop over every enumerator in declaration order:
+
+#+begin_src cpp
+auto dump_palette() -> void {
+    rsv::for_each<Color>([](Color c) {
+        std::println("{:<6} = #{:06X}", rsv::to_string(c), std::to_underlying(c));
+    });
+}
+#+end_src
+
+*** Exhaustive Dispatch (~enum_visit~)
+
+~rsv::enum_visit~ dispatches a runtime enum value to a ~rsv::VisitorSet~ using ~rsv::EnumTag<E::...>~ overloads. Missing an overload for any enumerator fails at compile time, giving exhaustive pattern matching similar to ~std::visit~:
+
+#+begin_src cpp
+enum class Command { start, pause, stop };
+
+auto handle_command(Command cmd) -> std::string_view {
+    return rsv::enum_visit(
+        rsv::VisitorSet {
+            [](rsv::EnumTag<Command::start>) -> std::string_view { return "Starting worker"; },
+            [](rsv::EnumTag<Command::pause>) -> std::string_view { return "Pausing worker"; },
+            [](rsv::EnumTag<Command::stop>)  -> std::string_view { return "Stopping worker"; },
+        },
+        cmd);
+}
+#+end_src
