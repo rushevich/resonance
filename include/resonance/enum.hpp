@@ -141,18 +141,18 @@ template <typename... Funcs> VisitorSet(Funcs...) -> VisitorSet<Funcs...>;
  *
  * Each enumerator reflection is passed as a single non-type template parameter to `func`.
  */
-template <Enum E, typename F> inline consteval auto for_each(F&& func) -> void {
-    template for (constexpr auto i : std::views::indices(EnumTraits<E>::count_v)) {
-        func.template operator()<EnumTraits<E>::enums_v[i]>();
-    }
+template <Enum E, typename F> inline constexpr auto for_each(F&& func) -> void {
+    template for (constexpr auto v : EnumTraits<E>::enum_values_v) { func(v); }
 }
 
 /**
  * @brief Iterates over the reflected enumerators of `E` at compile time with their indices.
  *
  * Passes the enumerator reflection and its declaration index as non-type template parameters.
+ *
+ * @note May be deprecated / deleted in the future as I can't see a great use for this function.
  */
-template <Enum E, typename F> inline consteval auto indexed_for_each(F&& func) -> void {
+template <Enum E, typename F> inline constexpr auto indexed_for_each(F&& func) -> void {
     template for (constexpr auto i : std::views::indices(EnumTraits<E>::count_v)) {
         func.template operator()<EnumTraits<E>::enums_v[i], i>();
     }

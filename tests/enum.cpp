@@ -84,3 +84,17 @@ TEST(EnumTests, EnumVisit) {
                              t);
     ASSERT_EQ(v, EnumTraits<TestEnum>::integral_values_v[index_of<TestEnum>(t)]);
 }
+
+TEST(EnumTests, EnumForEach) {
+    enum class PriorityLevel {
+        HIGH,
+        MEDIUM,
+        LOW,
+    };
+
+    std::vector<std::string_view> levels;
+    for_each<PriorityLevel>([&](PriorityLevel prio) { levels.push_back(to_string(prio)); });
+    assert(levels[0] == "HIGH");
+    assert(levels[1] == "MEDIUM");
+    assert(levels[2] == "LOW");
+}
