@@ -51,8 +51,11 @@ template <typename T, typename A> [[nodiscard]] consteval auto has_annotation() 
     return false;
 }
 
-template <std::meta::info R> consteval auto is_range_type() {
-    if (!is_type(R)) {
+/**
+ * @brief Returns true if reflected `R` is a type satisfying `std::ranges::range`.
+ */
+template <std::meta::info R> [[nodiscard]] consteval auto is_range_type() -> bool {
+    if (!std::meta::is_type(R)) {
         return false;
     }
     return std::ranges::range<typename[:R:]>;
