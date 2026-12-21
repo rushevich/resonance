@@ -1,27 +1,23 @@
 #include "resonance/enum.hpp"
 
+#include <array>
+#include <cstddef>
 #include <gtest/gtest.h>
-
-#include <cassert>
-#include <print>
+#include <string_view>
 
 using namespace rsv;
 
 namespace {
-enum class TestEnum : int {
-    zero = 0,
-    one = 1,
-    two = 2,
-    three = 3
-};
 
-enum class TestEnumEmpty {
-};
+enum class TestEnum : int { zero = 0, one = 1, two = 2, three = 3 };
 
-using Traits = enum_traits<TestEnum>;
-using EmptyTraits = enum_traits<TestEnumEmpty>;
+enum class TestEnumEmpty {};
+
+using Traits = EnumTraits<TestEnum>;
+using EmptyTraits = EnumTraits<TestEnumEmpty>;
 
 constexpr std::array<std::string_view, Traits::count_v> strs { "zero", "one", "two", "three" };
+
 } // namespace
 
 TEST(EnumTests, CountEnum) {
@@ -30,46 +26,46 @@ TEST(EnumTests, CountEnum) {
 }
 
 TEST(EnumTests, EnumValues) {
-    for (size_t i {}; auto e : Traits::enum_values_v) {
+    for (std::size_t i {}; auto e : Traits::enum_values_v) {
         ASSERT_EQ(static_cast<TestEnum>(i++), e);
     }
     ASSERT_TRUE(EmptyTraits::enum_values_v.empty());
 }
 
 TEST(EnumTests, IntegralValues) {
-    for (size_t i {}; auto e : Traits::integral_values_v) {
-        ASSERT_EQ(i++, e);
+    for (std::size_t i {}; auto e : Traits::integral_values_v) {
+        ASSERT_EQ(i++, static_cast<std::size_t>(e));
     }
     ASSERT_TRUE(EmptyTraits::enum_values_v.empty());
 }
 
 TEST(EnumTests, EnumNames) {
-    for (size_t i {}; auto s : Traits::names_v) {
+    for (std::size_t i {}; auto s : Traits::names_v) {
         ASSERT_EQ(s, strs[i++]);
     }
     ASSERT_TRUE(EmptyTraits::names_v.empty());
 }
 
 TEST(EnumTests, ToString) {
-    for (size_t i {}; auto e : Traits::enum_values_v) {
+    for (std::size_t i {}; auto e : Traits::enum_values_v) {
         ASSERT_EQ(to_string(e), strs[i++]);
     }
 }
 
 TEST(EnumTests, FromString) {
-    for (size_t i {}; auto e : Traits::enum_values_v) {
+    for (std::size_t i {}; auto e : Traits::enum_values_v) {
         ASSERT_EQ(from_string<TestEnum>(strs[i++]), e);
     }
 }
 
 TEST(EnumTests, IndexOf) {
-    for (size_t i {}; auto e : Traits::enum_values_v) {
+    for (std::size_t i {}; auto e : Traits::enum_values_v) {
         ASSERT_EQ(i++, index_of<TestEnum>(e));
     }
 }
 
 TEST(EnumTests, FromIndex) {
-    for (size_t i {}; auto e : Traits::enum_values_v) {
+    for (std::size_t i {}; auto e : Traits::enum_values_v) {
         ASSERT_EQ(from_index<TestEnum>(i++), e);
     }
 }
@@ -80,11 +76,11 @@ TEST(EnumTests, MinMax) {
 }
 
 TEST(EnumTests, EnumVisit) {
-    auto t = TestEnum::one;
-    int v = enum_visit(visitor_set { [](enum_tag<TestEnum::zero>) { return 0; },
-                                     [](enum_tag<TestEnum::one>) { return 1; },
-                                     [](enum_tag<TestEnum::two>) { return 2; },
-                                     [](enum_tag<TestEnum::three>) { return 3; } },
-                       t);
-    ASSERT_EQ(v, enum_traits<TestEnum>::integral_values_v[index_of<TestEnum>(t)]);
+    auto const t = TestEnum::one;
+    int const v = enum_visit(VisitorSet { [](EnumTag<TestEnum::zero>) { return 0; },
+                                          [](EnumTag<TestEnum::one>) { return 1; },
+                                          [](EnumTag<TestEnum::two>) { return 2; },
+                                          [](EnumTag<TestEnum::three>) { return 3; } },
+                             t);
+    ASSERT_EQ(v, EnumTraits<TestEnum>::integral_values_v[index_of<TestEnum>(t)]);
 }

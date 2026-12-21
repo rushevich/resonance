@@ -1,33 +1,50 @@
 #pragma once
+
 #include <algorithm>
+#include <array>
 #include <meta>
 #include <ranges>
+#include <string>
+#include <string_view>
 
 namespace rsv {
 
-/* Essentially a more logical analog to writing `std::define_static_array` */
-consteval auto promote_static_range(auto const& range) { return std::define_static_array(range); }
-
-/*
- * Fetches the non-static data members of `info`
- * `info` should be a reflection of some class / structural type
+/**
+ * @brief Promotes a compile-time range to a static array backed by static storage.
  */
-consteval auto nsdm_of(std::meta::info const info,
-                       std::meta::access_context ctx = std::meta::access_context::unchecked()) {
+[[nodiscard]] consteval auto promote_static_range(auto const& range) {
+    return std::define_static_array(range);
+}
+
+/**
+ * @brief Returns a static array of reflected non-static data members for the given type info.
+ * @param info Reflection of a class or structural type.
+ * @param ctx Access context controlling member visibility.
+ */
+[[nodiscard]] consteval auto nsdm_of(std::meta::info const info,
+                                     std::meta::access_context ctx
+                                     = std::meta::access_context::unchecked()) {
     return promote_static_range(std::meta::nonstatic_data_members_of(info, ctx));
 }
 
-template <typename T, typename A> consteval auto has_annotation() {
+/**
+ * @brief Returns true if type `T` carries C++26 reflection annotation `A`.
+ */
+template <typename T, typename A> [[nodiscard]] consteval auto has_annotation() -> bool {
     return std::ranges::any_of(std::meta::annotations_of(^^T), [](auto ann) {
         return std::meta::remove_cvref(std::meta::type_of(ann)) == ^^A;
     });
 }
 
-consteval auto is_string_type(std::meta::info T) {
+/**
+ * @brief Returns true if reflected `type` is a standard string type (`std::string`,
+ * `std::string_view`, or `char const*`).
+ */
+[[nodiscard]] consteval auto is_string_type(std::meta::info const type) -> bool {
     static constexpr auto string_types
         = std::array { ^^std::string, ^^std::string_view, ^^char const* };
-    template for (constexpr auto sType : string_types) {
-        if (std::meta::is_same_type(T, sType)) {
+    template for (constexpr auto str_type : string_types) {
+        if (std::meta::is_same_type(type, str_type)) {
             return true;
         }
     }

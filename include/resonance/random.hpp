@@ -1,12 +1,32 @@
 #pragma once
+
+#include <concepts>
 #include <random>
 
 namespace rsv {
-/* Basic utilities for random number generation. */
-inline static auto seeder = std::random_device {};
-inline static auto gen = std::mt19937 { seeder() };
+namespace detail {
 
-inline static auto gen_int(int const min, int const max) {
-    return std::uniform_int_distribution<> { min, max }(gen);
-};
+inline auto seeder = std::random_device {};
+inline auto gen = std::mt19937 { seeder() };
+
+} // namespace detail
+
+/**
+ * @brief Generates a uniformly distributed random integer in the closed range [min, max].
+ */
+template <typename T>
+    requires std::integral<T>
+[[nodiscard]] inline auto gen_num(T const min, T const max) -> T {
+    return std::uniform_int_distribution<T> { min, max }(detail::gen);
+}
+
+/**
+ * @brief Generates a uniformly distributed random floating-point value in [min, max).
+ */
+template <typename T>
+    requires std::floating_point<T>
+[[nodiscard]] inline auto gen_num(T const min, T const max) -> T {
+    return std::uniform_real_distribution<T> { min, max }(detail::gen);
+}
+
 } // namespace rsv

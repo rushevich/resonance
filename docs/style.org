@@ -1,0 +1,160 @@
+#+TITLE: =resonance= C++26 Style Guide
+#+AUTHOR: George Rushevich
+#+STARTUP: showeverything
+#+OPTIONS: ^:{}
+
+* Purpose
+
+This document defines the naming, layout, qualifier placement, and modern C++26 idioms used across =resonance=.
+The goals are ergonomic client code, uniform style across headers, tests, benchmarks, and examples, and mechanical enforcement through ~.clang-format~ and ~.clang-tidy~.
+
+* Namespaces
+
+- *Root namespace*: ~rsv~ (short and unambiguous, e.g., ~rsv::EnumTraits<Color>::count_v~, ~rsv::to_string(color)~, ~rsv::Debug~).
+- *Sub-namespaces*:
+  - ~rsv::detail~ — Internal implementation details; not part of the public API.
+- *No ~using namespace~ in headers*: Never place ~using namespace~ directives at namespace scope in headers.
+- *Closing comments*: Always close namespace blocks with a comment (~} // namespace rsv~, ~} // namespace detail~, ~} // namespace~).
+
+* Naming Conventions
+
+| Construct                                         | Convention                 | Examples                                                  |
+|---------------------------------------------------+----------------------------+-----------------------------------------------------------|
+| Namespaces                                        | ~lower_snake_case~           | ~rsv~, ~rsv::detail~                                          |
+| Classes, structs, enums, concepts, type aliases   | ~PascalCase~                 | ~EnumTraits~, ~EnumTag~, ~VisitorSet~, ~Debug~, ~LayoutCheck~, ~Enum~ |
+| Template parameters                               | ~PascalCase~                 | ~T~, ~E~, ~Visitor~, ~OutputIt~, ~Ok~                               |
+| Functions and member functions                    | ~lower_snake_case~           | ~index_of~, ~to_string~, ~from_string~, ~enum_visit~, ~nsdm_of~     |
+| Local variables, parameters, public struct fields | ~lower_snake_case~           | ~indent_width~, ~nesting_depth~, ~access_ctx~, ~mem_type~         |
+| Private and protected data members                | ~lower_snake_case_~          | ~pretty_print_~                                             |
+| Constants (~constexpr~) and enumerators             | ~lower_snake_case~           | ~enums_v~, ~count_v~, ~names_v~, ~min_v~, ~max_v~, ~layout_check_v~   |
+| Macros (avoid; prefer ~constexpr~)                  | ~UPPER_SNAKE_CASE~           | ~RESONANCE_ANALYZE~ (always prefixed with ~RESONANCE_~)       |
+| Header and source filenames                       | ~lower_snake_case.{hpp,cpp}~ | ~concepts.hpp~, ~enum.hpp~, ~format.hpp~, ~layout.hpp~, ~util.hpp~  |
+|                                                   |                            |                                                             |
+|                                                   |                            |                                                             |
+|                                                   |                            |                                                             |
+|                                                   |                            |                                                             |
+
+** Acronyms in ~PascalCase~
+
+Treat acronyms as regular words by capitalizing only their first letter:
+
+- Prefer ~JsonWriter~, ~Utf8View~, ~CliParser~.
+- Avoid ~JSONWriter~, ~UTF8View~, ~CLIParser~.
+
+** Private Member Suffix
+
+Always use a *trailing* underscore (~member_~) for private and protected data members.
+Avoid leading underscores (~_member~) to prevent accidental collisions with C++ reserved identifiers.
+Public fields of plain aggregate structs (such as ~Debug::indent_width~) do *not* have a trailing underscore.
+
+* Qualifiers & East ~const~
+
+Always use *east ~const~*: place ~const~ (and ~volatile~) immediately to the *right* of the type or token it qualifies.
+
+- ~int const count { 4 };~
+- ~char const* name;~
+- ~T const& obj~
+- ~auto const& point~
+- ~std::span<std::byte const> buf~
+- ~int const* const ptr~
+
+Consistent specifier order is enforced automatically by ~.clang-format~:
+
+#+begin_src yaml
+QualifierAlignment: Custom
+QualifierOrder: [inline, static, constexpr, type, const, volatile]
+#+end_src
+
+* Functions & Signatures
+
+** Trailing Return Types
+
+Always use trailing return types (~auto fn(Args...) -> ReturnType~) for all free functions, member functions, static functions, overloaded operators, and ~main~:
+
+#+begin_src cpp
+template <Enum E> [[nodiscard]] constexpr auto to_string(E v) -> std::string_view {
+    return EnumTraits<E>::names_v.at(index_of<E>(v));
+}
+#+end_src
+
+Constructors, destructors, and conversion operators (~constexpr operator decltype(V)() const noexcept~) omit return types per C++ syntax.
+Deduced ~auto~ return types without ~-> ReturnType~ are permitted when the return type genuinely depends on a generic visitor or reflection expression (e.g., ~enum_visit~, ~promote_static_range~).
+
+** Attributes & Specifiers
+
+- ~[[nodiscard]]~: Required on pure getters, traits helpers, and pure query functions (~index_of~, ~to_string~, ~from_string~, ~from_index~, ~contains~, ~gen_num~).
+- ~noexcept~: Required on destructors, move constructors, move assignment operators, ~swap~, and non-throwing accessors/queries.
+- ~explicit~: Required on single-argument constructors and conversion operators unless implicit conversion is explicitly desired (e.g., ~EnumTag::operator decltype(V)()~).
+- ~const~: Qualify member functions that do not mutate logical object state.
+
+** Parameter Passing
+
+- Pass cheap trivially copyable types (~int~, ~std::meta::info~, ~std::span~, ~std::string_view~, enum values) by value.
+- Pass read-only non-trivial objects by ~T const&~ (east ~const~).
+- Use ~std::span<std::byte const>~ for read-only byte buffers and ~std::span<std::byte>~ for mutable buffers.
+
+* Modern C++26 & Reflection Idioms
+
+** Reflection & Metaprogramming
+
+- Prefer ~consteval~ for compile-time reflection helpers and promote compile-time ranges via ~std::define_static_array~.
+- Qualify standard reflection facilities with ~std::meta::~ (e.g., ~std::meta::enumerators_of~, ~std::meta::nonstatic_data_members_of~, ~std::meta::identifier_of~).
+- Use C++26 annotations (~struct[[= rsv::Debug {}]] Point~) for opt-in reflection-driven behavior.
+- Constrain generic APIs with C++20/26 ~concept~s and ~requires~ clauses.
+
+** RAII & Rule of Zero / Five
+
+- Compose RAII owners and follow the Rule of Zero whenever possible.
+- Use C++26 deleted-function reason strings for move-only or non-copyable types (with east ~const~):
+
+#+begin_src cpp
+Handle(Handle const&) = delete ("Handle is move-only.");
+auto operator=(Handle const&) -> Handle& = delete ("Handle is move-only.");
+#+end_src
+
+** Casts, Initialization & Strong Types
+
+- Never use C-style casts. Prefer ~static_cast~ and ~std::to_underlying~.
+- Prefer brace initialization (~{}~) and in-class default member initializers (~bool pretty_print_ { false };~).
+- Use scoped enums (~enum class~) with explicit underlying types where appropriate.
+- Always qualify ~std::size_t~ (from ~<cstddef>~) rather than bare ~size_t~.
+
+* File & Class Layout
+
+** Headers & Includes
+
+- Start every header with ~#pragma once~.
+- Match header and source basenames to the primary component they define (e.g., ~include/resonance/enum.hpp~, ~include/resonance/format.hpp~, ~include/resonance/layout.hpp~).
+- Public headers live under ~include/resonance/~ so consumers include ~"resonance/enum.hpp"~ or ~<resonance/enum.hpp>~.
+- Group includes in order (regrouped automatically by ~.clang-format~):
+  1. Matching header / project headers (~"resonance/..."~)
+  2. Third-party library headers (~<gtest/gtest.h>~, ~<benchmark/benchmark.h>~)
+  3. C++ standard library headers (~<format>~, ~<meta>~, ~<ranges>~)
+
+** Class Section Order
+
+Order class sections from public interface to private implementation so readers see the API first:
+
+1. ~public:~ (friend declarations if needed, type aliases, static constants, constructors/factories, member functions, special member functions)
+2. ~protected:~
+3. ~private:~ (data members, private constructors/helpers)
+
+** Comments & Documentation
+
+- Document public classes, structs, concepts, and functions with Doxygen comments (~/** @brief ... */~).
+- Keep inline ~//~ comments focused on *why* (invariants, reflection constraints), not *what*.
+
+* Formatting & Enforcement
+
+Formatting is defined in ~.clang-format~.
+Naming and trailing return types are configured in ~.clang-tidy~ (note: ~clang-tidy~ analysis of reflection-heavy files requires a Clang release with P2996 ~-freflection~ support).
+
+Run formatting checks from the repository root:
+
+#+begin_src bash
+# Check formatting
+clang-format --dry-run --Werror include/resonance/*.hpp app/*.cpp tests/*.cpp benchmarks/*.cpp examples/*.cpp
+
+# Apply formatting
+clang-format -i include/resonance/*.hpp app/*.cpp tests/*.cpp benchmarks/*.cpp examples/*.cpp
+#+end_src

@@ -44,7 +44,7 @@ endif()
 if(RESONANCE_BUILD_BENCHMARKS)
   find_package(benchmark REQUIRED)
 
-  add_executable(resonance_bench benchmarks/enum.cpp)
+  add_executable(resonance_bench benchmarks/enum.cpp benchmarks/format.cpp)
   target_link_libraries(resonance_bench PRIVATE resonance common_flags
                                                 benchmark::benchmark_main)
 endif()
