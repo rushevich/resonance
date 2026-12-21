@@ -1,0 +1,61 @@
+#+TITLE: Resonance
+#+AUTHOR: George Rushevich
+#+STARTUP: showeverything
+#+OPTIONS: ^:{}
+
+Resonance is a C++ utility library built on C++26’s static reflection support.
+
+It is made with the following goals:
+- Being simple to use
+- Low overhead
+- Verifiably safe and predictable at compile time
+
+* Support / Functionality Status
+
+Resonance currently features various utilities for the following:
+- Enumerations
+- Structs
+  - Formatter generation
+  - Poor layout detection
+  - Automatic generation of equal / not-equal operators
+
+See [[*API Demos][API Demos]] for how to use resonance.
+
+* API Demos
+
+** Enums
+
+A core piece of enum utility in resonance is the ~EnumTraits~ template class, which stores metadata for the (enum) template argument.
+
+Including any necessary headers:
+#+BEGIN_SRC cpp
+  #include "resonance/resonance.hpp" // Includes all features from resonance
+  #include <type_traits>
+  #include <cstdint>
+  #include <algorithms>
+#+END_SRC
+
+We will use a simple enum representing possible colors:
+#+BEGIN_SRC cpp
+  enum class Color : std::uint32_t {
+      red,
+      green,
+      blue
+  };
+#+END_SRC
+
+~EnumTraits~ exposes an alias for the underlying type of the enum.
+#+BEGIN_SRC cpp
+  using Traits = rsv::EnumTraits<Color>;
+
+  static_assert(std::is_same_v<Traits::UnderlyingType, std::uint32_t>);
+  #+END_SRC
+
+We can access metadata that are stored as ~static constexpr~ data members:
+#+BEGIN_SRC cpp
+  // Iterating over the ‘std::meta::info’s.
+  std::ranges::for_each(Traits::meta_enums_v, [](std::meta::info m) { /* do something... */});
+
+  // We can query the count of enumerators.
+  static_assert(Traits::count_v == 3);
+#+END_SRC

@@ -85,10 +85,10 @@ public:
     using UnderlyingType = [:std::meta::underlying_type(^^E):];
 
     /// Reflected `std::meta::info` objects for all enumerators in declaration order.
-    static constexpr auto enums_v = detail::meta_enum_array<E>();
+    static constexpr auto meta_enums_v = detail::meta_enum_array<E>();
 
     /// Total number of enumerators in `E`.
-    static constexpr std::size_t count_v = enums_v.size();
+    static constexpr std::size_t count_v = meta_enums_v.size();
 
     /// Underlying integral values for all enumerators in declaration order.
     static constexpr auto integral_values_v = detail::integral_values<E>();
