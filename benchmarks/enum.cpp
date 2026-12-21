@@ -2,17 +2,19 @@
 
 #include "resonance/random.hpp"
 
-#include <benchmark/benchmark.h>
-
 #include <algorithm>
 #include <array>
+#include <benchmark/benchmark.h>
 #include <ranges>
+#include <stdexcept>
+#include <utility>
 
-using rsv::enum_tag;
-using rsv::visitor_set;
+using rsv::EnumTag;
+using rsv::EnumTraits;
+using rsv::VisitorSet;
 
-/* Anonymous namespace that we will use for details relevant to enum benchmarks */
 namespace {
+
 enum class Basic {
     a,
     b,
@@ -20,62 +22,61 @@ enum class Basic {
     d,
 };
 
-using rsv::enum_traits;
-constexpr auto BasicEnumVisitor
-    = visitor_set { []([[maybe_unused]] enum_tag<Basic::a> a) { return 100; },
-                    []([[maybe_unused]] enum_tag<Basic::b> b) { return 69; },
-                    []([[maybe_unused]] enum_tag<Basic::c> c) { return 1581; },
-                    []([[maybe_unused]] enum_tag<Basic::d> d) { return 104914; } };
+constexpr auto basic_enum_visitor
+    = VisitorSet { []([[maybe_unused]] EnumTag<Basic::a> tag) { return 100; },
+                   []([[maybe_unused]] EnumTag<Basic::b> tag) { return 69; },
+                   []([[maybe_unused]] EnumTag<Basic::c> tag) { return 1581; },
+                   []([[maybe_unused]] EnumTag<Basic::d> tag) { return 104914; } };
 
-static constexpr auto NUM_ELEMENTS = 10'000UZ;
+constexpr auto num_elements = 10'000UZ;
 
-static auto BasicArray = [] {
-    std::array<Basic, NUM_ELEMENTS> arr {};
+auto const basic_array = [] {
+    std::array<Basic, num_elements> arr {};
     std::ranges::generate(arr, [] {
-        return Basic { rsv::gen_int(enum_traits<Basic>::min_v, enum_traits<Basic>::max_v) };
+        return Basic { rsv::gen_num(EnumTraits<Basic>::min_v, EnumTraits<Basic>::max_v) };
     });
     return arr;
 }();
 
-auto BasicEnumSwitch(Basic b) {
+[[nodiscard]] auto basic_enum_switch(Basic b) -> int {
     switch (b) {
         using enum Basic;
-        case a:
-            return 100;
-        case b:
-            return 69;
-        case c:
-            return 1581;
-        case d:
-            return 104914;
-        default:
-            throw std::logic_error("Bad value passed");
+    case a:
+        return 100;
+    case b:
+        return 69;
+    case c:
+        return 1581;
+    case d:
+        return 104914;
+    default:
+        throw std::logic_error("Bad value passed");
     }
     std::unreachable();
 }
 
 } // namespace
 
-void BM_enum_visit(benchmark::State& state) {
+auto bm_enum_visit(benchmark::State& state) -> void {
     for (auto _ : state) {
-        for (Basic b : BasicArray) {
-            auto val = rsv::enum_visit(BasicEnumVisitor, b);
+        for (Basic b : basic_array) {
+            auto val = rsv::enum_visit(basic_enum_visitor, b);
             benchmark::DoNotOptimize(val);
         }
     }
-    state.SetItemsProcessed(state.iterations() * BasicArray.size());
+    state.SetItemsProcessed(state.iterations() * basic_array.size());
 }
 
-BENCHMARK(BM_enum_visit);
+BENCHMARK(bm_enum_visit);
 
-void BM_enum_switch(benchmark::State& state) {
+auto bm_enum_switch(benchmark::State& state) -> void {
     for (auto _ : state) {
-        for (Basic b : BasicArray) {
-            auto val = BasicEnumSwitch(b);
+        for (Basic b : basic_array) {
+            auto val = basic_enum_switch(b);
             benchmark::DoNotOptimize(val);
         }
     }
-    state.SetItemsProcessed(state.iterations() * BasicArray.size());
+    state.SetItemsProcessed(state.iterations() * basic_array.size());
 }
 
-BENCHMARK(BM_enum_switch);
+BENCHMARK(bm_enum_switch);
