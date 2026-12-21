@@ -1,19 +1,19 @@
 #include "resonance/structs.hpp"
 
-#include <cassert>
+#include <array>
 #include <gtest/gtest.h>
-#include <print>
+#include <string>
+#include <vector>
 
 using namespace rsv;
 
-#define SUITE StructTests
-
-TEST(SUITE, EqualitySimple) {
-    struct[[= eq {}]] Simple {
+TEST(StructTests, EqualitySimple) {
+    struct[[= Eq {}]] Simple {
         int x {};
         int y {};
     };
-    Simple a { .x = 5, .y = 5 }, b { .x = 5, .y = 5 };
+    Simple a { .x = 5, .y = 5 };
+    Simple b { .x = 5, .y = 5 };
 
     ASSERT_TRUE(a == b);
     ASSERT_FALSE(a != b);
@@ -23,15 +23,15 @@ TEST(SUITE, EqualitySimple) {
     ASSERT_FALSE(a == c);
 }
 
-TEST(SUITE, EqualityNestedSTDTypes) {
-    struct[[= eq {}]] Person {
+TEST(StructTests, EqualityNestedSTDTypes) {
+    struct[[= Eq {}]] Person {
         std::string name {};
         std::vector<std::string> friends_names {};
         int age {};
     };
 
     Person jeff { .name = "Jeff", .friends_names = { "Avery", "Oliver" }, .age = 20 };
-    Person jeff_doppelganger = jeff;
+    Person jeff_doppelganger { jeff };
 
     ASSERT_TRUE(jeff == jeff_doppelganger);
     ASSERT_FALSE(jeff != jeff_doppelganger);
@@ -41,14 +41,14 @@ TEST(SUITE, EqualityNestedSTDTypes) {
     ASSERT_FALSE(jeff == alex);
 }
 
-TEST(SUITE, EqualityNestedEQAnnotatedTypes) {
-    struct[[= eq {}]] MatryoshkaInner {
+TEST(StructTests, EqualityNestedEQAnnotatedTypes) {
+    struct[[= Eq {}]] MatryoshkaInner {
         int height {};
         int cuteness {};
     };
 
-    /* Ignore the fact that this nesting is not actually correct to real matryoshkas... */
-    struct[[= eq {}]] MatryoshkaOuter {
+    // Ignore the fact that this nesting is not actually correct to real matryoshkas...
+    struct[[= Eq {}]] MatryoshkaOuter {
         std::array<MatryoshkaInner, 5> nested {};
     };
 
@@ -60,9 +60,12 @@ TEST(SUITE, EqualityNestedEQAnnotatedTypes) {
                                   MatryoshkaInner { .height = 100, .cuteness = 0 },
                               } };
 
-    MatryoshkaOuter doppelganger = grandma;
+    MatryoshkaOuter doppelganger { grandma };
 
-    /* Currently not functional */
-    // ASSERT_TRUE(grandma == doppelganger);
-    // ASSERT_FALSE(grandma != doppelganger);
+    ASSERT_TRUE(grandma == doppelganger);
+    ASSERT_FALSE(grandma != doppelganger);
+
+    doppelganger.nested[2].cuteness = 999;
+    ASSERT_TRUE(grandma != doppelganger);
+    ASSERT_FALSE(grandma == doppelganger);
 }
