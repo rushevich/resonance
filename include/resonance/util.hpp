@@ -61,4 +61,14 @@ template <std::meta::info R> [[nodiscard]] consteval auto is_range_type() -> boo
     return std::ranges::range<typename[:R:]>;
 }
 
+/**
+ * @brief Calculates the size of the passed in object ignoring padding between the immediate data
+ * members (no descent into contained members).
+ */
+template <typename T> [[nodiscard]] consteval auto size_of_raw(T const&) -> std::size_t {
+    std::size_t res {};
+    template for (constexpr auto dm : nsdm_of(^^T)) { res += std::meta::size_of(dm); }
+    return res;
+}
+
 } // namespace rsv
